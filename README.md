@@ -1,5 +1,7 @@
 # aidev-game
 
+**Current version: Snowmobile Rescue v0.1.0.** Drive a snowmobile, rescue stranded people for fuel, and don't run out.
+
 Browser game project. Static files only: no login, API key, or package install.
 
 ## Open it
@@ -7,14 +9,14 @@ Double-click `index.html`, or run `open index.html` (macOS).
 Optional local server: `python3 -m http.server 8000`, then visit http://localhost:8000.
 
 ## Files
-- `index.html`: page shell (status line, board area, Restart button)
+- `index.html`: the game page (canvas plus a controls line)
 - `style.css`: styles
-- `main.js`: game code (empty stub)
+- `main.js`: game code: Snowmobile Rescue v0.1.0, the rescue loop from `prototype/`
 
 ## Make targets
 - `make open`: open `index.html` in your default browser
 - `make serve`: start a local server on port 8000 and open http://localhost:8000 (Ctrl+C to stop)
-- `make proto`: open the prototype sandbox (`prototype/index.html`), separate from the real game
+- `make proto`: serve and open the gameplay prototype (`prototype/`): the snowmobile rescue loop
 - `make mapproto`: serve and open the map prototype (`mapprototype/`), which drives on the real NYC map
 - `make map`: rebuild `assets/map/nyc.json` from NYC borough boundaries (`tools/build_map.py`)
 

@@ -9,9 +9,10 @@ serve:
 	(sleep 1 && open http://localhost:8000) &
 	python3 -m http.server 8000
 
-# Open the prototype sandbox
+# Serve and open the gameplay prototype (it loads assets/map/nyc.json, so it needs a server)
 proto:
-	open prototype/index.html
+	(sleep 1 && open http://localhost:8000/prototype/) &
+	python3 -m http.server 8000
 
 # Serve and open the map prototype (it loads assets/map/nyc.json, so it needs a server)
 mapproto:
