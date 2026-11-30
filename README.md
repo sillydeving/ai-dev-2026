@@ -26,11 +26,12 @@ The fixed base map is one JSON file. It was traced from NYC Dept. of City Planni
 - `boroughs[]`: `{id, name, color, polys, label, goal}`.
   - `polys` is a list of polygons, each a list of `[x, y]` points. There's one per landmass, for example Queens plus the Rockaways.
   - `goal` is `{name, x, y, r}`. Drive into it to visit the borough. The goals are Times Square, Yankee Stadium, Unisphere, Coney Island and St. George Ferry Terminal.
+- `trails[]`: `{name, level, width, points}`, major roads drawn as ski trails. `level` is `green` (avenue), `blue` (parkway), `black` (expressway) or `ferry` (a ferry route across the ice). `points` is a polyline.
 - `bridges[]`: `{name, points}`, polylines that are visual only.
 - `parks[]`, `airports[]`: `{name, poly}`.
 - `items[]`: `{type: "fuel"|"food", name, x, y}`, fixed pickups added on top of the random ones.
 
-Coordinates for goals, bridges, parks, airports and items live as lon/lat in `tools/build_map.py`. Edit them there and run `make map`; don't hand-edit the JSON.
+Coordinates for goals, trails, bridges, parks, airports and items live as lon/lat in `tools/build_map.py`. Edit them there and run `make map`; don't hand-edit the JSON.
 
 ## Game assets
 Maps and other assets: [AI Dev NYC Game Night: Map Asset Library](https://community.deeplearning.ai/t/ai-dev-nyc-game-night-map-asset-library/896660)
@@ -47,6 +48,8 @@ A SkiFree-style game: you drive a skimobile across a snowed-in New York City and
 - **Slopes:** north to south is downhill, so the Bronx is the top of the mountain. Heading south is fast and cheap on fuel. Heading north is uphill, so it's slow and burns more fuel.
 - **Look:** a ski-trail map inspired by NYC. Boroughs are groomed white snow runs, the water between them is ice, and dense forest rings the map edge.
 - **Ice:** the rivers and harbor are frozen, so you can drive anywhere. On ice you turn slower and drift, and the skimobile slides instead of going where it points.
+- **Trails:** major roads (West Side Hwy, FDR, Broadway, BQE, LIE, Belt Pkwy, and others) are groomed ski trails, colored green, blue or black like a trail map. They're narrow (160 px), so staying on one takes some steering. While you're on one, you grip like snow, even over ice, and your top speed is a little higher (+80).
+- **Ferry lanes:** real NYC ferry routes (Staten Island Ferry, NYC Ferry's St. George, South Brooklyn, Rockaway, East River, Astoria and Soundview routes) are groomed lanes across the ice. They have pale-blue lanes, a teal edge and a dashed center line. They work like trails (grip and the speed bonus), so they're the fast, safe way across the water if you can stay on them.
 - **Forest edge:** trees along the map edge are impassable. Hitting them bounces you back and costs most of your speed. There are no trees inside the boroughs.
 - **Visiting a borough:** drive into its goal spot. Visited boroughs are marked on the map and in the HUD.
 - **Random elements (new layout each run):**

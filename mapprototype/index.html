@@ -40,6 +40,7 @@
     let trees = [];
     let visited = new Set();
     let won = false;
+    let onTrail = null; // the trail under the player, set each frame
     const camera = { x: 0, y: 0 };
     // speed is what the engine pushes along the heading; vx/vy is how you actually move.
     const player = { x: 0, y: 0, r: 16, angle: Math.PI / 2, speed: 0, vx: 0, vy: 0 };
@@ -55,6 +56,9 @@
     const ICE_GRIP = 1.2;
     const ICE_TURN = 0.6;    // turn rate multiplier on ice
     const ICE_FRICTION = 30; // you coast much longer on ice
+
+    // Trails (roads and ferry lanes) are fast: a small top-speed bonus while on one.
+    const TRAIL_SPEED = 80;
 
     const FOREST_BAND = 500; // impassable forest along the world edge, px
     const BOUNCE = 0.4;      // speed kept after hitting the forest
@@ -90,6 +94,21 @@
       return null;
     }
 
+    function distToSegment(x, y, [ax, ay], [bx, by]) {
+      const dx = bx - ax, dy = by - ay;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(x - (ax + dx * t), y - (ay + dy * t));
+    }
+
+    function trailAt(x, y) {
+      for (const t of map.trails) {
+        for (let i = 0; i < t.points.length - 1; i++) {
+          if (distToSegment(x, y, t.points[i], t.points[i + 1]) < t.width / 2) return t;
+        }
+      }
+      return null;
+    }
+
     function toPath(poly) {
       const p = new Path2D();
       poly.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
@@ -103,6 +122,10 @@
       WORLD_H = map.height;
       for (const b of map.boroughs) b.paths = b.polys.map(toPath);
       for (const a of [...map.parks, ...map.airports]) a.path = toPath(a.poly);
+      for (const t of map.trails) {
+        t.path = new Path2D();
+        t.points.forEach(([x, y], i) => (i ? t.path.lineTo(x, y) : t.path.moveTo(x, y)));
+      }
 
       // Dense forest ringing the edge of the world (jittered grid, no gaps).
       // It's a wall: update() keeps the player inside FOREST_BAND.
@@ -134,8 +157,10 @@
 
     function update(dt) {
       boostLeft = Math.max(0, boostLeft - dt);
-      const topSpeed = boostLeft > 0 ? BOOST_SPEED : MAX_SPEED;
-      const onIce = !boroughAt(player.x, player.y);
+      // Trails are groomed: they grip even where they cross the ice, and they're faster.
+      onTrail = trailAt(player.x, player.y);
+      const topSpeed = (boostLeft > 0 ? BOOST_SPEED : MAX_SPEED) + (onTrail ? TRAIL_SPEED : 0);
+      const onIce = !onTrail && !boroughAt(player.x, player.y);
       const turn = TURN * (onIce ? ICE_TURN : 1);
       if (held("arrowleft", "a")) player.angle -= turn * dt;
       if (held("arrowright", "d")) player.angle += turn * dt;
@@ -180,6 +205,9 @@
 
     const FOREST_FLOOR = "#c9dacb";
     const ICE = "#cfe5f3";
+    const TRAIL_COLORS = { green: "#2e9e4f", blue: "#1e6fd9", black: "#222", ferry: "#0f9bb5" };
+    const FERRY_LANE = "#eaf8fd";
+
     const TRAIL_SNOW = "#fbfdff";
 
     function drawTree(t) {
@@ -227,17 +255,44 @@
       ctx.fillRect(0, 0, FOREST_BAND, WORLD_H);
       ctx.fillRect(WORLD_W - FOREST_BAND, 0, FOREST_BAND, WORLD_H);
 
-      // Runs: groomed white snow with a soft blue edge, like a trail map.
+      // Runs: groomed white snow. The border is drawn later, on top of everything.
       for (const b of map.boroughs) {
         for (const p of b.paths) {
-          ctx.strokeStyle = "#b9cde0";
-          ctx.lineWidth = 24;
-          ctx.stroke(p);
           ctx.fillStyle = TRAIL_SNOW;
           ctx.fill(p);
         }
       }
       for (const p of map.parks) { ctx.fillStyle = "#cfe8cf"; ctx.fill(p.path); }
+
+      // Trails: colored edge (difficulty), groomed white middle, corduroy lines.
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (const t of map.trails) {
+        ctx.strokeStyle = TRAIL_COLORS[t.level];
+        ctx.lineWidth = t.width + 28;
+        ctx.stroke(t.path);
+      }
+      for (const t of map.trails) {
+        ctx.strokeStyle = t.level === "ferry" ? FERRY_LANE : "#ffffff";
+        ctx.lineWidth = t.width;
+        ctx.stroke(t.path);
+      }
+      // Roads: a wide dashed stroke draws thin stripes across the trail (groomer corduroy).
+      ctx.strokeStyle = "rgba(170,190,210,0.35)";
+      ctx.lineCap = "butt";
+      ctx.setLineDash([3, 18]);
+      for (const t of map.trails) {
+        if (t.level === "ferry") continue;
+        ctx.lineWidth = t.width * 0.8;
+        ctx.stroke(t.path);
+      }
+      // Ferries: dashed center line, like a shipping lane.
+      ctx.strokeStyle = TRAIL_COLORS.ferry;
+      ctx.lineWidth = 10;
+      ctx.setLineDash([60, 50]);
+      for (const t of map.trails) if (t.level === "ferry") ctx.stroke(t.path);
+      ctx.setLineDash([]);
+      ctx.lineCap = "round";
       for (const a of map.airports) { ctx.fillStyle = "#d4d7da"; ctx.fill(a.path); }
 
       for (const br of map.bridges) {
@@ -247,6 +302,22 @@
         ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = 60; ctx.stroke();
         ctx.strokeStyle = "#c9a27a"; ctx.lineWidth = 36; ctx.stroke();
       }
+
+      // Borough borders above trails, airports and bridges so nothing hides them.
+      ctx.strokeStyle = "#9db6cc";
+      ctx.lineWidth = 6;
+      ctx.lineJoin = "round";
+      for (const b of map.boroughs) for (const p of b.paths) ctx.stroke(p);
+
+      // Trail names at each trail's midpoint, like a trail-map sign.
+      ctx.font = "bold 60px system-ui, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      for (const t of map.trails) {
+        const [x, y] = t.points[Math.floor(t.points.length / 2)];
+        ctx.fillStyle = TRAIL_COLORS[t.level];
+        ctx.fillText(t.name, x, y - t.width / 2 - 50);
+      }
+
 
       // Fixed pickups (markers only for now).
       for (const it of map.items) {
@@ -287,6 +358,7 @@
 
     function drawPlayer() {
       const px = player.x - camera.x, py = player.y - camera.y;
+      if (onTrail) ring(px, py, player.r + 7, null, TRAIL_COLORS[onTrail.level]);
       ring(px, py, player.r, "#e0533d");
       if (boostLeft > 0) {
         ctx.lineWidth = 4;
@@ -353,6 +425,9 @@
       ctx.fillStyle = ICE;
       ctx.fillRect(FOREST_BAND, FOREST_BAND, WORLD_W - 2 * FOREST_BAND, WORLD_H - 2 * FOREST_BAND);
       for (const b of map.boroughs) for (const p of b.paths) { ctx.fillStyle = TRAIL_SNOW; ctx.fill(p); }
+      ctx.lineWidth = 1.5 / s;
+      ctx.lineJoin = "round";
+      for (const t of map.trails) { ctx.strokeStyle = TRAIL_COLORS[t.level]; ctx.stroke(t.path); }
       // Dot sizes in screen pixels, whatever the world size.
       for (const b of map.boroughs) {
         ring(b.goal.x, b.goal.y, 3.5 / s, visited.has(b.id) ? "#3a9d5d" : "#e0a800");
@@ -378,7 +453,8 @@
       ctx.fillStyle = "#333";
       ctx.font = "14px system-ui, sans-serif";
       const here = boroughAt(player.x, player.y);
-      ctx.fillText(`speed ${player.speed.toFixed(0)}   ${here ? here.name : "ice"}`,
+      const where = onTrail ? `${onTrail.name} (+${TRAIL_SPEED} top speed)` : here ? here.name : "ice";
+      ctx.fillText(`speed ${player.speed.toFixed(0)}   ${where}`,
                    10, canvas.height - 12);
 
       const segW = 22, segH = 14, gap = 4, gx = 10, gy = 52;
@@ -387,6 +463,7 @@
         ctx.fillStyle = i < fuel ? "#3a9d5d" : "#cfd8df";
         ctx.fillRect(gx + i * (segW + gap), gy, segW, segH);
       }
+
 
       ctx.fillStyle = "#333";
       ctx.fillText(`boroughs ${visited.size}/${map.boroughs.length}: ` +
