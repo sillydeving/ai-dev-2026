@@ -1,4 +1,4 @@
-.PHONY: open serve proto
+.PHONY: open serve proto mapproto map
 
 # Open the game directly in the default browser
 open:
@@ -12,3 +12,14 @@ serve:
 # Open the prototype sandbox
 proto:
 	open prototype/index.html
+
+# Serve and open the map prototype (it loads assets/map/nyc.json, so it needs a server)
+mapproto:
+	(sleep 1 && open http://localhost:8000/mapprototype/) &
+	python3 -m http.server 8000
+
+# Rebuild assets/map/nyc.json from NYC borough boundaries (downloads the source GeoJSON)
+BOROUGHS_URL = https://raw.githubusercontent.com/dwillis/nyc-maps/master/boroughs.geojson
+map:
+	curl -sL -o /tmp/nyc-boroughs.geojson $(BOROUGHS_URL)
+	python3 -I tools/build_map.py /tmp/nyc-boroughs.geojson assets/map/nyc.json

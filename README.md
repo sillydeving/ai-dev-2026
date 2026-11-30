@@ -15,6 +15,22 @@ Optional local server: `python3 -m http.server 8000`, then visit http://localhos
 - `make open`: open `index.html` in your default browser
 - `make serve`: start a local server on port 8000 and open http://localhost:8000 (Ctrl+C to stop)
 - `make proto`: open the prototype sandbox (`prototype/index.html`), separate from the real game
+- `make mapproto`: serve and open the map prototype (`mapprototype/`), which drives on the real NYC map
+- `make map`: rebuild `assets/map/nyc.json` from NYC borough boundaries (`tools/build_map.py`)
+
+## Map format (`assets/map/nyc.json`)
+The fixed base map is one JSON file. It was traced from NYC Dept. of City Planning borough boundaries, simplified to about 70 points per borough, with tiny islands dropped.
+- Coordinates are **world pixels**: origin at top-left, north is up (and uphill). The world is a square, `width` x `height` = 42000 x 42000.
+- Anything not inside a borough polygon is ice. A band of impassable forest rings the world edge; the game adds it, so it isn't stored in the file.
+- `start`: `{name, x, y, r}`, the start/finish (Pier 60, Manhattan).
+- `boroughs[]`: `{id, name, color, polys, label, goal}`.
+  - `polys` is a list of polygons, each a list of `[x, y]` points. There's one per landmass, for example Queens plus the Rockaways.
+  - `goal` is `{name, x, y, r}`. Drive into it to visit the borough. The goals are Times Square, Yankee Stadium, Unisphere, Coney Island and St. George Ferry Terminal.
+- `bridges[]`: `{name, points}`, polylines that are visual only.
+- `parks[]`, `airports[]`: `{name, poly}`.
+- `items[]`: `{type: "fuel"|"food", name, x, y}`, fixed pickups added on top of the random ones.
+
+Coordinates for goals, bridges, parks, airports and items live as lon/lat in `tools/build_map.py`. Edit them there and run `make map`; don't hand-edit the JSON.
 
 ## Game assets
 Maps and other assets: [AI Dev NYC Game Night: Map Asset Library](https://community.deeplearning.ai/t/ai-dev-nyc-game-night-map-asset-library/896660)
@@ -24,12 +40,15 @@ A SkiFree-style game: you drive a skimobile across a snowed-in New York City and
 
 **Goal:** Start in Manhattan, visit all five boroughs in any order, then get back to Manhattan to win.
 
-- **Base map (fixed):** `assets/01 NYC Maps/01-five-boroughs` (SVG for the art, JSON for borough shapes and positions, both in that folder's zip). It's the same every run. Boroughs: Staten Island, Manhattan, The Bronx, Queens, Brooklyn.
+- **Base map (fixed):** `assets/map/nyc.json` (see "Map format" above), traced from real borough outlines. It's the same every run. Boroughs: Staten Island, Manhattan, The Bronx, Queens, Brooklyn.
+- **Goals:** each borough has one goal spot (Times Square, Yankee Stadium, Unisphere, Coney Island, St. George Ferry Terminal). Start and finish are at Pier 60. Arrows on the screen edge point to unvisited goals, and to the finish once all five are done.
 - **View and movement:** free steering on a large map that scrolls to follow the skimobile.
 - **Controls:** arrow keys or WASD. Left/right steer, up throttles, down brakes, Space boosts.
 - **Slopes:** north to south is downhill, so the Bronx is the top of the mountain. Heading south is fast and cheap on fuel. Heading north is uphill, so it's slow and burns more fuel.
-- **Water:** the rivers and harbor are frozen, so you can drive anywhere, but the ice is slippery.
-- **Visiting a borough:** drive into it. Visited boroughs are marked on the map and in the HUD.
+- **Look:** a ski-trail map inspired by NYC. Boroughs are groomed white snow runs, the water between them is ice, and dense forest rings the map edge.
+- **Ice:** the rivers and harbor are frozen, so you can drive anywhere. On ice you turn slower and drift, and the skimobile slides instead of going where it points.
+- **Forest edge:** trees along the map edge are impassable. Hitting them bounces you back and costs most of your speed. There are no trees inside the boroughs.
+- **Visiting a borough:** drive into its goal spot. Visited boroughs are marked on the map and in the HUD.
 - **Random elements (new layout each run):**
   - obstacles to dodge (NYC-flavored, e.g. taxis, potholes, hot-dog carts, pigeons)
   - fuel cans that refill fuel

@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Map prototype</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #dcecf5; font-family: system-ui, sans-serif; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #hud { position: fixed; top: 8px; left: 10px; color: #333; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div id="hud">Map prototype. Arrows/WASD: steer, throttle, brake. Space: boost. Visit the gold goal in every borough, then return to Pier 60.</div>
+  <canvas id="c"></canvas>
+  <script>
+    "use strict";
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+
+    function resize() {
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+    }
+    addEventListener("resize", resize);
+    resize();
+
+    const keys = {};
+    addEventListener("keydown", e => {
+      keys[e.key.toLowerCase()] = true;
+      if (e.key.startsWith("Arrow") || e.key === " ") e.preventDefault();
+      if (e.key === " " && !e.repeat) boost();
+    });
+    addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+    const held = (...names) => names.some(n => keys[n]);
+
+    // Filled in once assets/map/nyc.json loads.
+    let map = null;
+    let WORLD_W = 0, WORLD_H = 0;
+    let trees = [];
+    let visited = new Set();
+    let won = false;
+    const camera = { x: 0, y: 0 };
+    // speed is what the engine pushes along the heading; vx/vy is how you actually move.
+    const player = { x: 0, y: 0, r: 16, angle: Math.PI / 2, speed: 0, vx: 0, vy: 0 };
+
+    const TURN = 3;       // radians per second
+    const ACCEL = 300;    // px/s^2
+    const BRAKE = 500;    // px/s^2
+    const FRICTION = 120; // px/s^2
+    const MAX_SPEED = 400;
+
+    // Snow (boroughs) grips; ice (everything else) slides.
+    const LAND_GRIP = 12;    // how fast velocity swings to match the heading, 1/s
+    const ICE_GRIP = 1.2;
+    const ICE_TURN = 0.6;    // turn rate multiplier on ice
+    const ICE_FRICTION = 30; // you coast much longer on ice
+
+    const FOREST_BAND = 500; // impassable forest along the world edge, px
+    const BOUNCE = 0.4;      // speed kept after hitting the forest
+
+    // Boost: each Space press spends one fuel segment.
+    const FUEL_SEGMENTS = 10;
+    const BOOST_TIME = 0.8;
+    const BOOST_SPEED = 750;
+    const BOOST_KICK = 250;
+    let fuel = FUEL_SEGMENTS;
+    let boostLeft = 0;
+
+    function boost() {
+      if (!map || fuel <= 0) return;
+      fuel -= 1;
+      boostLeft = BOOST_TIME;
+      player.speed += BOOST_KICK;
+    }
+
+    // ---------- map helpers ----------
+
+    function pointInPoly(x, y, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [xi, yi] = poly[i], [xj, yj] = poly[j];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    }
+
+    function boroughAt(x, y) {
+      for (const b of map.boroughs) if (b.polys.some(p => pointInPoly(x, y, p))) return b;
+      return null;
+    }
+
+    function toPath(poly) {
+      const p = new Path2D();
+      poly.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+      p.closePath();
+      return p;
+    }
+
+    function setup(data) {
+      map = data;
+      WORLD_W = map.width;
+      WORLD_H = map.height;
+      for (const b of map.boroughs) b.paths = b.polys.map(toPath);
+      for (const a of [...map.parks, ...map.airports]) a.path = toPath(a.poly);
+
+      // Dense forest ringing the edge of the world (jittered grid, no gaps).
+      // It's a wall: update() keeps the player inside FOREST_BAND.
+      const STEP = 70;
+      trees = [];
+      for (let gy = 0; gy < WORLD_H; gy += STEP) {
+        for (let gx = 0; gx < WORLD_W; gx += STEP) {
+          const x = gx + Math.random() * STEP, y = gy + Math.random() * STEP;
+          const inBand = x < FOREST_BAND || x > WORLD_W - FOREST_BAND ||
+                         y < FOREST_BAND || y > WORLD_H - FOREST_BAND;
+          if (inBand) trees.push({ x, y, size: 20 + Math.random() * 16 });
+        }
+      }
+      trees.sort((a, b) => a.y - b.y);
+
+      player.x = map.start.x;
+      player.y = map.start.y;
+    }
+
+    // What the arrows point at: unvisited goals, then the finish once all are done.
+    function targets() {
+      const goals = map.boroughs.filter(b => !visited.has(b.id))
+        .map(b => ({ name: b.goal.name, x: b.goal.x, y: b.goal.y, color: "#e0a800" }));
+      if (goals.length) return goals;
+      return won ? [] : [{ name: map.start.name, x: map.start.x, y: map.start.y, color: "#e0533d" }];
+    }
+
+    // ---------- update ----------
+
+    function update(dt) {
+      boostLeft = Math.max(0, boostLeft - dt);
+      const topSpeed = boostLeft > 0 ? BOOST_SPEED : MAX_SPEED;
+      const onIce = !boroughAt(player.x, player.y);
+      const turn = TURN * (onIce ? ICE_TURN : 1);
+      if (held("arrowleft", "a")) player.angle -= turn * dt;
+      if (held("arrowright", "d")) player.angle += turn * dt;
+      if (held("arrowup", "w")) player.speed += ACCEL * dt;
+      else if (held("arrowdown", "s")) player.speed -= BRAKE * dt;
+      else player.speed -= (onIce ? ICE_FRICTION : FRICTION) * dt;
+      if (player.speed > topSpeed) player.speed = Math.max(topSpeed, player.speed - BRAKE * dt);
+      player.speed = Math.max(0, player.speed);
+
+      // Velocity drifts toward the heading: fast on snow, slowly on ice.
+      const k = Math.min(1, (onIce ? ICE_GRIP : LAND_GRIP) * dt);
+      player.vx += (Math.cos(player.angle) * player.speed - player.vx) * k;
+      player.vy += (Math.sin(player.angle) * player.speed - player.vy) * k;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+
+      // Forest wall: bounce off and lose most of your speed.
+      const lo = FOREST_BAND + player.r, hiX = WORLD_W - lo, hiY = WORLD_H - lo;
+      let hit = false;
+      if (player.x < lo) { player.x = lo; player.vx = Math.abs(player.vx); hit = true; }
+      if (player.x > hiX) { player.x = hiX; player.vx = -Math.abs(player.vx); hit = true; }
+      if (player.y < lo) { player.y = lo; player.vy = Math.abs(player.vy); hit = true; }
+      if (player.y > hiY) { player.y = hiY; player.vy = -Math.abs(player.vy); hit = true; }
+      if (hit) {
+        player.vx *= BOUNCE;
+        player.vy *= BOUNCE;
+        player.speed = Math.hypot(player.vx, player.vy);
+        if (player.speed > 1) player.angle = Math.atan2(player.vy, player.vx);
+      }
+
+      for (const b of map.boroughs) {
+        if (Math.hypot(player.x - b.goal.x, player.y - b.goal.y) < b.goal.r) visited.add(b.id);
+      }
+      if (visited.size === map.boroughs.length &&
+          Math.hypot(player.x - map.start.x, player.y - map.start.y) < map.start.r) won = true;
+
+      camera.x = Math.max(0, Math.min(WORLD_W - canvas.width, player.x - canvas.width / 2));
+      camera.y = Math.max(0, Math.min(WORLD_H - canvas.height, player.y - canvas.height / 2));
+    }
+
+    // ---------- draw ----------
+
+    const FOREST_FLOOR = "#c9dacb";
+    const ICE = "#cfe5f3";
+    const TRAIL_SNOW = "#fbfdff";
+
+    function drawTree(t) {
+      const x = t.x - camera.x, y = t.y - camera.y, s = t.size;
+      if (x < -s || x > canvas.width + s || y < -s * 2 || y > canvas.height + s) return;
+      ctx.fillStyle = "#6b4a2b";
+      ctx.fillRect(x - s * 0.12, y, s * 0.24, s * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(x, y - s * 1.3);
+      ctx.lineTo(x + s * 0.7, y + s * 0.1);
+      ctx.lineTo(x - s * 0.7, y + s * 0.1);
+      ctx.closePath();
+      ctx.fillStyle = "#2f7d4a";
+      ctx.fill();
+    }
+
+    function ring(x, y, r, fill, stroke) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 6; ctx.stroke(); }
+    }
+
+    // Static map layers, drawn in world coordinates.
+    function drawGround() {
+      ctx.save();
+      ctx.translate(-camera.x, -camera.y);
+
+      // Ice everywhere off the runs, with faint streaks so you can feel the slide.
+      ctx.fillStyle = ICE;
+      ctx.fillRect(camera.x, camera.y, canvas.width, canvas.height);
+      ctx.strokeStyle = "rgba(255,255,255,0.6)";
+      ctx.lineWidth = 3;
+      const step = 300;
+      for (let x = Math.floor(camera.x / step) * step; x < camera.x + canvas.width; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, camera.y); ctx.lineTo(x, camera.y + canvas.height); ctx.stroke();
+      }
+      for (let y = Math.floor(camera.y / step) * step; y < camera.y + canvas.height; y += step) {
+        ctx.beginPath(); ctx.moveTo(camera.x, y); ctx.lineTo(camera.x + canvas.width, y); ctx.stroke();
+      }
+      // Forest floor under the edge trees.
+      ctx.fillStyle = FOREST_FLOOR;
+      ctx.fillRect(0, 0, WORLD_W, FOREST_BAND);
+      ctx.fillRect(0, WORLD_H - FOREST_BAND, WORLD_W, FOREST_BAND);
+      ctx.fillRect(0, 0, FOREST_BAND, WORLD_H);
+      ctx.fillRect(WORLD_W - FOREST_BAND, 0, FOREST_BAND, WORLD_H);
+
+      // Runs: groomed white snow with a soft blue edge, like a trail map.
+      for (const b of map.boroughs) {
+        for (const p of b.paths) {
+          ctx.strokeStyle = "#b9cde0";
+          ctx.lineWidth = 24;
+          ctx.stroke(p);
+          ctx.fillStyle = TRAIL_SNOW;
+          ctx.fill(p);
+        }
+      }
+      for (const p of map.parks) { ctx.fillStyle = "#cfe8cf"; ctx.fill(p.path); }
+      for (const a of map.airports) { ctx.fillStyle = "#d4d7da"; ctx.fill(a.path); }
+
+      for (const br of map.bridges) {
+        ctx.beginPath();
+        br.points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = 60; ctx.stroke();
+        ctx.strokeStyle = "#c9a27a"; ctx.lineWidth = 36; ctx.stroke();
+      }
+
+      // Fixed pickups (markers only for now).
+      for (const it of map.items) {
+        ring(it.x, it.y, 40, it.type === "fuel" ? "#3a9d5d" : "#e08a3d", "#fff");
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 36px system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(it.type === "fuel" ? "F" : "+", it.x, it.y + 2);
+      }
+
+      // Goals and the start/finish.
+      for (const b of map.boroughs) {
+        const done = visited.has(b.id);
+        ring(b.goal.x, b.goal.y, b.goal.r, done ? "rgba(58,157,93,0.25)" : "rgba(255,200,0,0.3)",
+             done ? "#3a9d5d" : "#e0a800");
+      }
+      ring(map.start.x, map.start.y, map.start.r, "rgba(224,83,61,0.2)", "#e0533d");
+
+      // Labels.
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(60,70,80,0.35)";
+      ctx.font = "bold 220px system-ui, sans-serif";
+      for (const b of map.boroughs) ctx.fillText(b.name, b.label.x, b.label.y);
+      ctx.fillStyle = "#333";
+      ctx.font = "bold 44px system-ui, sans-serif";
+      for (const b of map.boroughs) ctx.fillText(b.goal.name, b.goal.x, b.goal.y - b.goal.r - 30);
+      ctx.fillText(`${map.start.name} (start/finish)`, map.start.x, map.start.y - map.start.r - 30);
+      ctx.font = "34px system-ui, sans-serif";
+      ctx.fillStyle = "#555";
+      for (const a of [...map.parks, ...map.airports]) {
+        const cx = a.poly.reduce((s, p) => s + p[0], 0) / a.poly.length;
+        const cy = a.poly.reduce((s, p) => s + p[1], 0) / a.poly.length;
+        ctx.fillText(a.name, cx, cy);
+      }
+      ctx.restore();
+      ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+    }
+
+    function drawPlayer() {
+      const px = player.x - camera.x, py = player.y - camera.y;
+      ring(px, py, player.r, "#e0533d");
+      if (boostLeft > 0) {
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#f5a623";
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + Math.cos(player.angle) * player.r * 1.8,
+                 py + Math.sin(player.angle) * player.r * 1.8);
+      ctx.strokeStyle = "#222";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    // Arrows on the screen edge pointing at off-screen targets.
+    function drawArrows() {
+      const inset = 34;
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      const hw = cx - inset, hh = cy - inset;
+      for (const t of targets()) {
+        const sx = t.x - camera.x, sy = t.y - camera.y;
+        if (sx > 0 && sx < canvas.width && sy > 0 && sy < canvas.height) continue;
+        const dx = sx - cx, dy = sy - cy;
+        const k = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9));
+        const ax = cx + dx * k, ay = cy + dy * k;
+        const ang = Math.atan2(dy, dx);
+
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(18, 0);
+        ctx.lineTo(-12, -13);
+        ctx.lineTo(-12, 13);
+        ctx.closePath();
+        ctx.fillStyle = t.color;
+        ctx.fill();
+        ctx.strokeStyle = "#333";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        const dist = Math.hypot(t.x - player.x, t.y - player.y);
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.fillStyle = "#222";
+        ctx.textAlign = "center";
+        // Nudge the label toward the screen center so it stays readable.
+        ctx.fillText(`${t.name} ${Math.round(dist / 100)}`, ax - Math.cos(ang) * 34, ay - Math.sin(ang) * 30 + 4);
+        ctx.textAlign = "start";
+      }
+    }
+
+    function drawMinimap() {
+      const mw = 200, mh = mw * WORLD_H / WORLD_W, pad = 10;
+      const mx = canvas.width - mw - pad, my = pad;
+      const s = mw / WORLD_W;
+
+      ctx.fillStyle = "#6f9a7b"; // forest
+      ctx.fillRect(mx, my, mw, mh);
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.scale(s, s);
+      ctx.fillStyle = ICE;
+      ctx.fillRect(FOREST_BAND, FOREST_BAND, WORLD_W - 2 * FOREST_BAND, WORLD_H - 2 * FOREST_BAND);
+      for (const b of map.boroughs) for (const p of b.paths) { ctx.fillStyle = TRAIL_SNOW; ctx.fill(p); }
+      // Dot sizes in screen pixels, whatever the world size.
+      for (const b of map.boroughs) {
+        ring(b.goal.x, b.goal.y, 3.5 / s, visited.has(b.id) ? "#3a9d5d" : "#e0a800");
+      }
+      ring(map.start.x, map.start.y, 3 / s, "#e0533d");
+      ctx.lineWidth = 1 / s;
+      ctx.strokeStyle = "#1e6fd9";
+      ctx.strokeRect(camera.x, camera.y, canvas.width, canvas.height);
+      ctx.restore();
+      ctx.strokeStyle = "#555";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(mx, my, mw, mh);
+
+      ctx.beginPath();
+      ctx.arc(mx + player.x * s, my + player.y * s, 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#e0533d";
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+    }
+
+    function drawHud() {
+      ctx.fillStyle = "#333";
+      ctx.font = "14px system-ui, sans-serif";
+      const here = boroughAt(player.x, player.y);
+      ctx.fillText(`speed ${player.speed.toFixed(0)}   ${here ? here.name : "ice"}`,
+                   10, canvas.height - 12);
+
+      const segW = 22, segH = 14, gap = 4, gx = 10, gy = 52;
+      ctx.fillText(`fuel ${fuel}/${FUEL_SEGMENTS}`, gx, gy - 6);
+      for (let i = 0; i < FUEL_SEGMENTS; i++) {
+        ctx.fillStyle = i < fuel ? "#3a9d5d" : "#cfd8df";
+        ctx.fillRect(gx + i * (segW + gap), gy, segW, segH);
+      }
+
+      ctx.fillStyle = "#333";
+      ctx.fillText(`boroughs ${visited.size}/${map.boroughs.length}: ` +
+        map.boroughs.map(b => (visited.has(b.id) ? "✓ " : "· ") + b.name).join("  "), gx, gy + 34);
+
+      if (won) {
+        ctx.font = "bold 40px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("All five boroughs. You made it back!", canvas.width / 2, canvas.height / 2 - 60);
+        ctx.textAlign = "start";
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawGround();
+      // Trees are sorted by y: ones above the player go behind it, the rest in front.
+      // Only walk the rows that are on screen.
+      const top = camera.y - 20, bottom = camera.y + canvas.height + 60;
+      let i = 0;
+      while (i < trees.length && trees[i].y < top) i++;
+      for (; i < trees.length && trees[i].y < player.y; i++) drawTree(trees[i]);
+      drawPlayer();
+      for (; i < trees.length && trees[i].y < bottom; i++) drawTree(trees[i]);
+      drawArrows();
+      drawMinimap();
+      drawHud();
+    }
+
+    function showError(msg) {
+      ctx.fillStyle = "#333";
+      ctx.font = "16px system-ui, sans-serif";
+      ctx.fillText(msg, 10, 60);
+    }
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(frame);
+    }
+
+    // fetch() of a local file is blocked on file:// pages, so this needs `make mapproto`.
+    fetch("../assets/map/nyc.json")
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(data => { setup(data); requestAnimationFrame(frame); })
+      .catch(() => showError("Couldn't load ../assets/map/nyc.json. Run `make mapproto` (needs a local server)."));
+  </script>
+</body>
+</html>
