@@ -10,3 +10,7 @@ Optional local server: `python3 -m http.server 8000`, then visit http://localhos
 - `index.html`: page shell (status line, board area, Restart button)
 - `style.css`: styles
 - `main.js`: game code (empty stub)
+
+## Make targets
+- `make open`: open `index.html` in your default browser
+- `make serve`: start a local server on port 8000 and open http://localhost:8000 (Ctrl+C to stop)
