@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Map Relay | Game Night fallback</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081018;color:#f8f5ed;font:16px/1.45 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:20px clamp(12px,3vw,36px)}header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:end}.tag{color:#9dbbd3;text-transform:uppercase;letter-spacing:.14em;font-weight:800;font-size:.8rem}h1{margin:0;font-size:clamp(32px,5vw,65px);line-height:1.05}button,select{background:#22384b;border:1px solid #53738d;color:#fff;border-radius:9px;padding:8px 10px;font:inherit;cursor:pointer}button:focus-visible,select:focus-visible,svg [role=button]:focus-visible{outline:3px solid #faf087}nav,.nodes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nodes button{font-size:.92rem}.p1{color:#70e1fa}.p2{color:#f9a8d4}svg{display:block;width:100%;height:auto;max-height:65vh;background:#101a24;border:1px solid #2f4254;border-radius:15px}svg [role=button]{cursor:pointer}svg text{pointer-events:none}p{margin:8px 0}#status{font-weight:800;color:#fff4be;min-height:1.45em}footer{color:#b3c7d8;margin-top:10px}
+</style>
+<main><header><div><div class="tag">Game Night · browser fallback</div><h1>Map Relay</h1></div><nav><label>Track <select id="map" aria-label="Map track"><option value="0">NYC</option><option value="1">AI skills</option><option value="2">Wildcard</option></select></label><label>Mode <select id="mode" aria-label="Player mode"><option value="1">Solo</option><option value="2">Local co-op</option></select></label><button id="reset" type="button">Restart</button></nav></header>
+<p>Collect all three map markers, then reach the exit. Select connected stops only. In co-op, alternate moves and share markers.</p>
+<p id="status" role="status"></p><svg id="board" viewBox="0 0 1060 550" aria-label="Current route map"></svg><p class="nodes" id="nodes" aria-label="Choose a stop"></p><footer>Three sample layouts. These are original game schematics, not official geographic, transit or conference maps.</footer></main>
+<script>
+const MAPS=[{"id": "nyc", "title": "Borough Relay", "track": "NYC", "subtitle": "Fictional city-route schematic", "accent": "#ff916b", "nodes": [["Dock", 130, 360], ["Staten Is.", 235, 450], ["Manhattan", 390, 200], ["Bronx", 705, 135], ["Queens", 850, 285], ["Brooklyn", 660, 455], ["Transfer", 540, 320]], "links": [[0, 1], [0, 2], [1, 5], [2, 3], [2, 6], [3, 4], [4, 6], [4, 5], [5, 6]], "goals": [3, 4, 5], "start": [0, 1], "exit": 6}, {"id": "skills", "title": "Skill Tree Sprint", "track": "AI SKILLS", "subtitle": "Original practice map; not the conference Skills Map", "accent": "#8df3b2", "nodes": [["Start", 120, 280], ["Prompt", 300, 137], ["Retrieval", 300, 410], ["Tools", 520, 285], ["Eval", 740, 140], ["Memory", 740, 418], ["Ship", 925, 280]], "links": [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 5], [4, 6], [5, 6]], "goals": [1, 2, 4], "start": [0, 0], "exit": 6}, {"id": "wildcard", "title": "Starlight Relay", "track": "WILDCARD", "subtitle": "Fictional star chart", "accent": "#bfadff", "nodes": [["Beacon", 130, 290], ["Io", 300, 130], ["Europa", 300, 440], ["Relay", 540, 289], ["Titan", 760, 130], ["Triton", 760, 440], ["Home", 936, 292]], "links": [[0, 1], [0, 2], [1, 3], [2, 3], [1, 5], [3, 4], [3, 5], [4, 6], [5, 6]], "goals": [1, 4, 5], "start": [0, 2], "exit": 6}];
+const el=id=>document.getElementById(id);
+const links=(map,a,b)=>map.links.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
+function step(s,j,map,mode){
+  if(s.won || !Number.isInteger(j) || j<0 || j>=map.nodes.length || !links(map,s.positions[s.turn],j)) return false;
+  s.positions[s.turn]=j;
+  if(map.goals.includes(j)) s.collected.add(j);
+  s.moves++;
+  s.won = s.collected.size===map.goals.length && j===map.exit;
+  if(!s.won) s.turn=(s.turn+1)%mode;
+  return true;
+}
+let s,m,mode;
+function reset(){m=MAPS[+el('map').value];mode=+el('mode').value;s={positions:m.start.slice(0,mode),collected:new Set(),turn:0,moves:0,won:false};draw();}
+function pick(j){const ok=step(s,j,m,mode);draw(ok?'':'Choose a stop linked to your current one. ');}
+function draw(prefix=''){
+  el('status').textContent=s.won?'Route complete in '+s.moves+' moves.':prefix+'Player '+(s.turn+1)+' · '+s.collected.size+'/'+m.goals.length+' markers · '+s.moves+' moves';
+  let xml='<text x="48" y="60" fill="'+m.accent+'" font-size="42" font-weight="800">'+m.title+'</text><text x="48" y="92" fill="#b3c7d8" font-size="19">'+m.subtitle+'</text>';
+  for(const [a,b] of m.links){const [,x,y]=m.nodes[a], [,xx,yy]=m.nodes[b];const active=a===s.positions[s.turn]||b===s.positions[s.turn];xml+=`<path d="M${x} ${y} L${xx} ${yy}" stroke="${active?'#7aa8c7':'#3a5268'}" stroke-width="${active?6:4}"/>`;}
+  m.nodes.forEach(([name,x,y],j)=>{
+    const goal=m.goals.includes(j)&&!s.collected.has(j), exit=j===m.exit, fill=goal?m.accent:exit?'#f8f5ed':'#36536b';
+    xml+=`<g role="button" aria-label="${name}" data-stop="${j}"><circle cx="${x}" cy="${y}" r="31" fill="transparent"/><circle cx="${x}" cy="${y}" r="16" fill="${fill}"/><text x="${x}" y="${y+48}" text-anchor="middle" fill="#f8f5ed" font-size="23" font-weight="700">${name}${exit?' · EXIT':''}</text></g>`;
+    s.positions.forEach((p,i)=>{if(p===j)xml+=`<text x="${x+(i===0?-31:31)}" y="${y-10}" fill="${i?'#f9a8d4':'#70e1fa'}" font-size="22" font-weight="900">P${i+1}</text>`});
+  });
+  el('board').innerHTML=xml;
+  el('nodes').innerHTML=m.nodes.map(([name],j)=>links(m,s.positions[s.turn],j)&&!s.won?`<button data-stop="${j}">${name}</button>`:'').join('');
+  const set=(root)=>root.querySelectorAll('[data-stop]').forEach(b=>b.addEventListener('click',()=>pick(+b.dataset.stop)));
+  set(el('board'));set(el('nodes'));
+}
+el('map').onchange=el('mode').onchange=el('reset').onclick=reset;reset();
+if(new URLSearchParams(location.search).has('selftest')){
+ const routes=[[2,3,4,5,6],[1,3,2,3,4,6],[1,3,4,3,5,6]];
+ const passed=MAPS.every((map,i)=>{let t={positions:map.start.slice(0,1),collected:new Set(),turn:0,moves:0,won:false};return routes[i].every(j=>step(t,j,map,1))&&t.won&&!step(t,0,map,1);});
+ const c={positions:[0,1],collected:new Set(),turn:0,moves:0,won:false};const coop=!step(c,4,MAPS[0],2)&&step(c,2,MAPS[0],2)&&c.turn===1&&step(c,5,MAPS[0],2)&&c.turn===0&&c.collected.has(5);
+ const marker=document.createElement('output');marker.id='test-result';marker.textContent=passed&&coop&&el('board').querySelectorAll('path').length===9?'PASS: solo tracks, invalid route, shared co-op goals, turn alternation and DOM':'FAIL';document.body.append(marker);
+}
+</script></html>

@@ -1,0 +1,92 @@
+{
+  "id": "nyc",
+  "title": "Borough Relay",
+  "track": "NYC",
+  "subtitle": "Fictional city-route schematic",
+  "accent": "#ff916b",
+  "nodes": [
+    [
+      "Dock",
+      130,
+      360
+    ],
+    [
+      "Staten Is.",
+      235,
+      450
+    ],
+    [
+      "Manhattan",
+      390,
+      200
+    ],
+    [
+      "Bronx",
+      705,
+      135
+    ],
+    [
+      "Queens",
+      850,
+      285
+    ],
+    [
+      "Brooklyn",
+      660,
+      455
+    ],
+    [
+      "Transfer",
+      540,
+      320
+    ]
+  ],
+  "links": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      6
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      5,
+      6
+    ]
+  ],
+  "goals": [
+    3,
+    4,
+    5
+  ],
+  "start": [
+    0,
+    1
+  ],
+  "exit": 6
+}
