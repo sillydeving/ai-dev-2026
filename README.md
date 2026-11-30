@@ -14,3 +14,6 @@ Optional local server: `python3 -m http.server 8000`, then visit http://localhos
 ## Make targets
 - `make open`: open `index.html` in your default browser
 - `make serve`: start a local server on port 8000 and open http://localhost:8000 (Ctrl+C to stop)
+
+## Game assets
+Maps and other assets: [AI Dev NYC Game Night: Map Asset Library](https://community.deeplearning.ai/t/ai-dev-nyc-game-night-map-asset-library/896660)
