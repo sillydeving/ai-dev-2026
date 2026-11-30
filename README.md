@@ -1,6 +1,6 @@
 # aidev-game
 
-**Current version: Snowmobile Rescue v0.1.0.** Drive a snowmobile, rescue stranded people for fuel, and don't run out.
+**Current version: Snowmobile Rescue v0.2.0.** Drive a snowmobile, rescue stranded people for fuel, and don't run out. Hold Down to drift.
 
 Browser game project. Static files only: no login, API key, or package install.
 
@@ -11,7 +11,7 @@ Optional local server: `python3 -m http.server 8000`, then visit http://localhos
 ## Files
 - `index.html`: the game page (canvas plus a controls line)
 - `style.css`: styles
-- `main.js`: game code: Snowmobile Rescue v0.1.0, the rescue loop from `prototype/`
+- `main.js`: game code: Snowmobile Rescue v0.2.0, the rescue loop from `prototype/`
 
 ## Make targets
 - `make open`: open `index.html` in your default browser
@@ -46,7 +46,7 @@ A SkiFree-style game: you drive a skimobile across a snowed-in New York City and
 - **Base map (fixed):** `assets/map/nyc.json` (see "Map format" above), traced from real borough outlines. It's the same every run. Boroughs: Staten Island, Manhattan, The Bronx, Queens, Brooklyn.
 - **Goals:** each borough has one goal spot (Times Square, Yankee Stadium, Unisphere, Coney Island, St. George Ferry Terminal). Start and finish are at Pier 60. Arrows on the screen edge point to unvisited goals, and to the finish once all five are done.
 - **View and movement:** free steering on a large map that scrolls to follow the skimobile.
-- **Controls:** arrow keys or WASD. Left/right steer, up throttles, down brakes, Space boosts.
+- **Controls:** arrow keys or WASD. Left/right steer, up throttles, hold down to drift (let go of a long drift for a free speed boost), Space boosts.
 - **Slopes:** north to south is downhill, so the Bronx is the top of the mountain. Heading south is fast and cheap on fuel. Heading north is uphill, so it's slow and burns more fuel.
 - **Look:** a ski-trail map inspired by NYC. Boroughs are groomed white snow runs, the water between them is ice, and dense forest rings the map edge.
 - **Ice:** the rivers and harbor are frozen, so you can drive anywhere. On ice you turn slower and drift, and the skimobile slides instead of going where it points.
