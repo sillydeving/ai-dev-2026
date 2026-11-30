@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <g stroke="#1d1d2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Back of the bun -->
+    <rect x="30" y="70" width="140" height="44" rx="22" fill="#f3c587"/>
+    <!-- Sausage -->
+    <rect x="12" y="84" width="176" height="34" rx="17" fill="#c8502e"/>
+    <!-- Front of the bun -->
+    <rect x="30" y="108" width="140" height="50" rx="25" fill="#e9ad68"/>
+  </g>
+  <path d="M30 103 L42 95 L54 103 L66 95 L78 103 L90 95 L102 103 L114 95 L126 103 L138 95 L150 103 L162 95" fill="none" stroke="#ffd23d" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M50 124 Q100 136 150 124" fill="none" stroke="#f6d3a2" stroke-width="6" stroke-linecap="round"/>
+</svg>

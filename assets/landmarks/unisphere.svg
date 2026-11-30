@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <g stroke="#1d1d2b" stroke-width="5" stroke-linejoin="round" fill="none">
+    <!-- Fountain pool -->
+    <ellipse cx="100" cy="180" rx="80" ry="14" fill="#7fd6ff"/>
+    <!-- Pedestal -->
+    <path d="M86 176 L94 140 L106 140 L114 176 Z" fill="#9aa3ad"/>
+    <!-- Globe -->
+    <circle cx="100" cy="82" r="60" fill="#d8e3ea"/>
+    <ellipse cx="100" cy="82" rx="60" ry="20"/>
+    <ellipse cx="100" cy="82" rx="22" ry="60"/>
+    <line x1="40" y1="82" x2="160" y2="82"/>
+    <!-- Orbit rings -->
+    <ellipse cx="100" cy="82" rx="84" ry="24" transform="rotate(-25 100 82)" stroke="#f0a020" stroke-width="5"/>
+    <ellipse cx="100" cy="82" rx="78" ry="18" transform="rotate(30 100 82)" stroke="#f0a020" stroke-width="5"/>
+  </g>
+  <!-- Continents -->
+  <g fill="#3aa860" stroke="#1d1d2b" stroke-width="3">
+    <path d="M66 56 Q80 44 96 54 Q92 70 78 74 Q66 70 66 56 Z"/>
+    <path d="M110 70 Q128 62 140 76 Q136 100 120 108 Q108 96 110 70 Z"/>
+    <path d="M74 98 Q88 94 92 108 Q84 124 74 116 Z"/>
+  </g>
+  <!-- Fountain spray -->
+  <g stroke="#ffffff" stroke-width="4" stroke-linecap="round">
+    <line x1="40" y1="176" x2="34" y2="160"/><line x1="160" y1="176" x2="166" y2="160"/>
+    <line x1="60" y1="178" x2="58" y2="164"/><line x1="140" y1="178" x2="142" y2="164"/>
+  </g>
+</svg>

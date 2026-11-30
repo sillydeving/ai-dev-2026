@@ -31,16 +31,17 @@ NAMES = {"manhattan": "Manhattan", "bronx": "The Bronx", "queens": "Queens",
          "brooklyn": "Brooklyn", "staten": "Staten Island"}
 
 # Everything below is (lon, lat).
+# name, (lon, lat), icon (a cartoon SVG in assets/landmarks/).
 GOALS = {
-    "manhattan": ("Times Square", (-73.9855, 40.7580)),
-    "bronx": ("Yankee Stadium", (-73.9262, 40.8296)),
-    "queens": ("Unisphere", (-73.8470, 40.7465)),
-    "brooklyn": ("Coney Island", (-73.9776, 40.5741)),
-    "staten": ("St. George Ferry Terminal", (-74.0730, 40.6437)),
+    "manhattan": ("Times Square", (-73.9855, 40.7580), "times-square"),
+    "bronx": ("Yankee Stadium", (-73.9262, 40.8296), "yankee-stadium"),
+    "queens": ("Unisphere", (-73.8470, 40.7465), "unisphere"),
+    "brooklyn": ("Coney Island", (-73.9776, 40.5741), "coney-island"),
+    "staten": ("St. George Ferry Terminal", (-74.0730, 40.6437), "st-george"),
 }
-GOAL_R = 260
-START = ("Pier 60", (-74.0083, 40.7470))  # on the West Side Hwy, by the pier
-START_R = 260
+GOAL_R = 130  # small, so you have to aim for it
+START = ("Pier 60", (-74.0083, 40.7470), "pier-60")  # on the West Side Hwy, by the pier
+START_R = 130
 
 BRIDGES = [
     ("George Washington Bridge", [(-73.9440, 40.8505), (-73.9660, 40.8535)]),
@@ -166,11 +167,12 @@ ITEMS = [  # fixed pickups, on top of the random ones
     ("fuel", "Hunts Point fuel", (-73.8800, 40.8090)),
     ("fuel", "Staten Island Mall fuel", (-74.1680, 40.5830)),
     ("fuel", "Bay Ridge fuel", (-74.0280, 40.6250)),
-    ("food", "Arthur Avenue", (-73.8870, 40.8550)),
-    ("food", "Flushing Main St", (-73.8300, 40.7590)),
-    ("food", "Katz's Deli", (-73.9874, 40.7223)),
-    ("food", "Brighton Beach", (-73.9580, 40.5775)),
-    ("food", "Staten Island pizza", (-74.0770, 40.6260)),
+    # Food spots carry a 4th value: the sprite in assets/food/<icon>.svg.
+    ("food", "Arthur Avenue", (-73.8870, 40.8550), "cannoli"),
+    ("food", "Flushing Main St", (-73.8300, 40.7590), "dumplings"),
+    ("food", "Katz's Deli", (-73.9874, 40.7223), "pastrami"),
+    ("food", "Brighton Beach", (-73.9580, 40.5775), "hot-dog"),
+    ("food", "Staten Island pizza", (-74.0770, 40.6260), "pizza"),
 ]
 
 
@@ -274,7 +276,7 @@ def main():
         main_poly = polys[0]
         cx = round(sum(p[0] for p in main_poly) / len(main_poly))
         cy = round(sum(p[1] for p in main_poly) / len(main_poly))
-        gname, gll = GOALS[bid]
+        gname, gll, gicon = GOALS[bid]
         gx, gy = P(*gll)
         boroughs.append({
             "id": bid,
@@ -282,7 +284,7 @@ def main():
             "color": BOROUGHS[[k for k, v in BOROUGHS.items() if v[0] == bid][0]][1],
             "polys": polys,
             "label": {"x": cx, "y": cy},
-            "goal": {"name": gname, "x": gx, "y": gy, "r": GOAL_R},
+            "goal": {"name": gname, "x": gx, "y": gy, "r": GOAL_R, "icon": gicon},
         })
 
     trails = [{"name": n, "level": lvl, "width": TRAIL_WIDTH, "points": Pts(ll)}
@@ -297,13 +299,14 @@ def main():
         "source": "NYC Dept. of City Planning borough boundaries (shoreline-clipped), simplified",
         "width": WORLD,
         "height": WORLD,
-        "start": {"name": START[0], "x": sx, "y": sy, "r": START_R},
+        "start": {"name": START[0], "x": sx, "y": sy, "r": START_R, "icon": START[2]},
         "boroughs": boroughs,
         "trails": trails,
         "bridges": [{"name": n, "points": Pts(ll)} for n, ll in BRIDGES],
         "parks": [{"name": n, "poly": Pts(ll)} for n, ll in PARKS],
         "airports": [{"name": n, "poly": Pts(ll)} for n, ll in AIRPORTS],
-        "items": [{"type": t, "name": n, "x": P(*ll)[0], "y": P(*ll)[1]} for t, n, ll in ITEMS],
+        "items": [{"type": it[0], "name": it[1], "x": P(*it[2])[0], "y": P(*it[2])[1],
+                   **({"icon": it[3]} if len(it) > 3 else {})} for it in ITEMS],
     }
 
     with open(out, "w") as fh:

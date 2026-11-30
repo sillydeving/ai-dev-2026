@@ -9,7 +9,8 @@
     "name": "Pier 60",
     "x": 18925,
     "y": 17304,
-    "r": 260
+    "r": 130,
+    "icon": "pier-60"
   },
   "boroughs": [
     {
@@ -110,7 +111,8 @@
         "name": "Times Square",
         "x": 20476,
         "y": 16317,
-        "r": 260
+        "r": 130,
+        "icon": "times-square"
       }
     },
     {
@@ -199,7 +201,8 @@
         "name": "Yankee Stadium",
         "x": 24511,
         "y": 9891,
-        "r": 260
+        "r": 130,
+        "icon": "yankee-stadium"
       }
     },
     {
@@ -311,7 +314,8 @@
         "name": "Unisphere",
         "x": 29899,
         "y": 17349,
-        "r": 260
+        "r": 130,
+        "icon": "unisphere"
       }
     },
     {
@@ -400,7 +404,8 @@
         "name": "Coney Island",
         "x": 21014,
         "y": 32822,
-        "r": 260
+        "r": 130,
+        "icon": "coney-island"
       }
     },
     {
@@ -482,7 +487,8 @@
         "name": "St. George Ferry Terminal",
         "x": 14523,
         "y": 26576,
-        "r": 260
+        "r": 130,
+        "icon": "st-george"
       }
     }
   ],
@@ -1000,31 +1006,36 @@
       "type": "food",
       "name": "Arthur Avenue",
       "x": 27178,
-      "y": 7611
+      "y": 7611,
+      "icon": "cannoli"
     },
     {
       "type": "food",
       "name": "Flushing Main St",
       "x": 31056,
-      "y": 16227
+      "y": 16227,
+      "icon": "dumplings"
     },
     {
       "type": "food",
       "name": "Katz's Deli",
       "x": 20347,
-      "y": 19521
+      "y": 19521,
+      "icon": "pastrami"
     },
     {
       "type": "food",
       "name": "Brighton Beach",
       "x": 22347,
-      "y": 32517
+      "y": 32517,
+      "icon": "hot-dog"
     },
     {
       "type": "food",
       "name": "Staten Island pizza",
       "x": 14251,
-      "y": 28164
+      "y": 28164,
+      "icon": "pizza"
     }
   ]
 }

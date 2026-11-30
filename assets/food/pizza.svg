@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <g stroke="#1d1d2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Cheese -->
+    <path d="M30 52 L170 52 L100 186 Z" fill="#ffcf4a"/>
+    <!-- Crust -->
+    <path d="M22 50 Q100 8 178 50 Q182 66 168 68 Q100 34 32 68 Q18 66 22 50 Z" fill="#d98b3a"/>
+    <!-- Pepperoni -->
+    <circle cx="74" cy="84" r="13" fill="#d23b33"/>
+    <circle cx="124" cy="86" r="13" fill="#d23b33"/>
+    <circle cx="98" cy="118" r="11" fill="#d23b33"/>
+    <circle cx="101" cy="154" r="7" fill="#d23b33"/>
+  </g>
+  <g fill="#3a9d5d" stroke="none">
+    <ellipse cx="102" cy="88" rx="5" ry="3" transform="rotate(30 102 88)"/>
+    <ellipse cx="78" cy="112" rx="5" ry="3" transform="rotate(-20 78 112)"/>
+    <ellipse cx="118" cy="128" rx="5" ry="3" transform="rotate(50 118 128)"/>
+  </g>
+  <path d="M40 46 Q100 18 160 46" fill="none" stroke="#f3b874" stroke-width="5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <g stroke="#1d1d2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Cream poking out both ends -->
+    <ellipse cx="44" cy="146" rx="26" ry="22" fill="#fffaf0" transform="rotate(-35 44 146)"/>
+    <ellipse cx="156" cy="66" rx="26" ry="22" fill="#fffaf0" transform="rotate(-35 156 66)"/>
+    <!-- Shell -->
+    <path d="M48 120 L132 46 Q160 60 164 90 L80 166 Q52 150 48 120 Z" fill="#d98b3a"/>
+    <path d="M70 102 L110 140 M88 86 L128 124 M106 70 L144 106" fill="none" stroke="#a8601f" stroke-width="4"/>
+  </g>
+  <g fill="#5a3320">
+    <circle cx="30" cy="150" r="4"/><circle cx="44" cy="160" r="4"/><circle cx="38" cy="136" r="3.5"/>
+    <circle cx="164" cy="56" r="4"/><circle cx="170" cy="72" r="4"/><circle cx="152" cy="52" r="3.5"/>
+  </g>
+  <g fill="#ffffff" opacity="0.9">
+    <circle cx="92" cy="80" r="3"/><circle cx="110" cy="64" r="2.5"/><circle cx="76" cy="104" r="2.5"/><circle cx="120" cy="84" r="3"/>
+  </g>
+</svg>

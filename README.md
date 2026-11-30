@@ -24,14 +24,14 @@ Optional local server: `python3 -m http.server 8000`, then visit http://localhos
 The fixed base map is one JSON file. It was traced from NYC Dept. of City Planning borough boundaries, simplified to about 70 points per borough, with tiny islands dropped.
 - Coordinates are **world pixels**: origin at top-left, north is up (and uphill). The world is a square, `width` x `height` = 42000 x 42000.
 - Anything not inside a borough polygon is ice. A band of impassable forest rings the world edge; the game adds it, so it isn't stored in the file.
-- `start`: `{name, x, y, r}`, the start/finish (Pier 60, Manhattan).
+- `start`: `{name, x, y, r, icon}`, the start/finish (Pier 60, Manhattan).
 - `boroughs[]`: `{id, name, color, polys, label, goal}`.
   - `polys` is a list of polygons, each a list of `[x, y]` points. There's one per landmass, for example Queens plus the Rockaways.
-  - `goal` is `{name, x, y, r}`. Drive into it to visit the borough. The goals are Times Square, Yankee Stadium, Unisphere, Coney Island and St. George Ferry Terminal.
+  - `goal` is `{name, x, y, r, icon}`. Touch its landmark to visit the borough. `icon` names a cartoon sprite in `assets/landmarks/<icon>.svg`, drawn centered on (x, y) and `2r` (260 px) across; the sprite is the hit area. The goals are Times Square, Yankee Stadium, Unisphere, Coney Island and St. George Ferry Terminal.
 - `trails[]`: `{name, level, width, points}`, major roads drawn as ski trails. `level` is `green` (avenue), `blue` (parkway), `black` (expressway) or `ferry` (a ferry route across the ice). `points` is a polyline.
 - `bridges[]`: `{name, points}`, polylines that are visual only.
 - `parks[]`, `airports[]`: `{name, poly}`.
-- `items[]`: `{type: "fuel"|"food", name, x, y}`, fixed pickups added on top of the random ones.
+- `items[]`: `{type: "fuel"|"food", name, x, y, icon?}`, fixed pickups added on top of the random ones. A food item's `icon` names a cartoon sprite in `assets/food/<icon>.svg`: pizza, bagel, hot-dog, pretzel, pastrami, dumplings, cannoli or black-and-white (the cookie).
 
 Coordinates for goals, trails, bridges, parks, airports and items live as lon/lat in `tools/build_map.py`. Edit them there and run `make map`; don't hand-edit the JSON.
 
@@ -57,14 +57,16 @@ A SkiFree-style game: you drive a skimobile across a snowed-in New York City and
 - **Random elements (new layout each run):**
   - obstacles to dodge (NYC-flavored, e.g. taxis, potholes, hot-dog carts, pigeons)
   - fuel cans that refill fuel
-  - food that refills hearts
+  - food that refills fuel to max (each food spot can be eaten once)
   - jumps/ramps that give a speed boost
   - snow/ice patches that make steering drift
-- **Hearts:** start with 3 (max 3). Each crash into an obstacle costs a heart; food restores one.
-- **Fuel:** shown as a gauge of segments, one segment per boost. You start with 10 segments (10 boosts). Driving also drains fuel slowly, faster going uphill. Fuel cans refill it.
+- **Hearts:** start with 3 (max 3). Each crash into an obstacle costs a heart.
+- **Fuel:** shown as a gauge of segments, one segment per boost. You start with 10 segments (10 boosts). Driving also drains fuel slowly, faster going uphill. Fuel cans refill it, and eating food fills it back to max.
 - **Boost:** press Space for a short burst of extra speed above normal top speed. Each boost costs one full fuel segment; with no fuel left, Space does nothing.
 - **Yeti:** appears after a while and chases you. If it catches you, you lose instantly.
 - **Lose:** run out of fuel, lose your last heart, or get caught by the yeti.
 - **HUD:** hearts, segmented fuel gauge, boroughs visited (x/5), and a Restart button.
+  - Fuel is a fighting-game style bar of slanted segments. Each boost knocks a segment off, and it tumbles away. The bar turns red at 2 segments or fewer.
+  - An objectives panel lists each landmark with its thumbnail, borough, direction and distance, and tags the nearest unvisited one. The last row, "Return to Pier 60", stays locked until all five are visited. A banner pops up when you visit a borough.
 
 **Not decided yet (to tune while building):** when the yeti appears and how fast it is, how fast driving drains fuel, how much a fuel can refills, boost length and strength, how many of each random item, and what the obstacles look like.
