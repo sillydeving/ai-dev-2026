@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prototype</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #eef3f7; font-family: system-ui, sans-serif; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #hud { position: fixed; top: 8px; left: 10px; color: #333; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div id="hud">Prototype. Arrows/WASD: left/right steer, up throttle, down brake. Space: boost (uses 1 fuel).</div>
+  <canvas id="c"></canvas>
+  <script>
+    "use strict";
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+
+    function resize() {
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+    }
+    addEventListener("resize", resize);
+    resize();
+
+    const keys = {};
+    addEventListener("keydown", e => {
+      keys[e.key.toLowerCase()] = true;
+      if (e.key.startsWith("Arrow") || e.key === " ") e.preventDefault();
+      if (e.key === " " && !e.repeat) boost();
+    });
+    addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+    const held = (...names) => names.some(n => keys[n]);
+
+    // World is bigger than the screen; the camera follows the player.
+    const WORLD_W = 4000;
+    const WORLD_H = 3000;
+    const TREE_COUNT = 300;
+    const trees = Array.from({ length: TREE_COUNT }, () => ({
+      x: Math.random() * WORLD_W,
+      y: Math.random() * WORLD_H,
+      size: 14 + Math.random() * 14,
+    }));
+    const camera = { x: 0, y: 0 };
+
+    const player = {
+      x: WORLD_W / 2,
+      y: WORLD_H / 2,
+      r: 16,
+      angle: Math.PI / 2, // pointing down the screen (downhill)
+      speed: 0,
+    };
+
+    const TURN = 3;       // radians per second
+    const ACCEL = 300;    // px/s^2
+    const BRAKE = 500;    // px/s^2
+    const FRICTION = 120; // px/s^2
+    const MAX_SPEED = 400;
+
+    // Boost: each Space press spends one fuel segment.
+    const FUEL_SEGMENTS = 10;
+    const BOOST_TIME = 0.8;       // seconds a boost lasts
+    const BOOST_SPEED = 750;      // top speed while boosting
+    const BOOST_KICK = 250;       // instant speed added on press
+    let fuel = FUEL_SEGMENTS;
+    let boostLeft = 0;
+
+    function boost() {
+      if (fuel <= 0) return;
+      fuel -= 1;
+      boostLeft = BOOST_TIME;
+      player.speed += BOOST_KICK;
+    }
+
+    function update(dt) {
+      boostLeft = Math.max(0, boostLeft - dt);
+      const topSpeed = boostLeft > 0 ? BOOST_SPEED : MAX_SPEED;
+      if (held("arrowleft", "a")) player.angle -= TURN * dt;
+      if (held("arrowright", "d")) player.angle += TURN * dt;
+      if (held("arrowup", "w")) player.speed += ACCEL * dt;
+      else if (held("arrowdown", "s")) player.speed -= BRAKE * dt;
+      else player.speed -= FRICTION * dt;
+      // After a boost ends, bleed back down to normal top speed instead of snapping.
+      if (player.speed > topSpeed) player.speed = Math.max(topSpeed, player.speed - BRAKE * dt);
+      player.speed = Math.max(0, player.speed);
+
+      player.x += Math.cos(player.angle) * player.speed * dt;
+      player.y += Math.sin(player.angle) * player.speed * dt;
+
+      // Keep the player inside the world.
+      player.x = Math.max(player.r, Math.min(WORLD_W - player.r, player.x));
+      player.y = Math.max(player.r, Math.min(WORLD_H - player.r, player.y));
+
+      // Center the camera on the player, without showing past the world edge.
+      camera.x = Math.max(0, Math.min(WORLD_W - canvas.width, player.x - canvas.width / 2));
+      camera.y = Math.max(0, Math.min(WORLD_H - canvas.height, player.y - canvas.height / 2));
+    }
+
+    function drawTree(t) {
+      const x = t.x - camera.x, y = t.y - camera.y, s = t.size;
+      if (x < -s || x > canvas.width + s || y < -s * 2 || y > canvas.height + s) return;
+      ctx.fillStyle = "#6b4a2b";
+      ctx.fillRect(x - s * 0.12, y, s * 0.24, s * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(x, y - s * 1.3);
+      ctx.lineTo(x + s * 0.7, y + s * 0.1);
+      ctx.lineTo(x - s * 0.7, y + s * 0.1);
+      ctx.closePath();
+      ctx.fillStyle = "#2f7d4a";
+      ctx.fill();
+    }
+
+    function drawMinimap() {
+      const mw = 200, mh = mw * WORLD_H / WORLD_W, pad = 10;
+      const mx = canvas.width - mw - pad, my = pad;
+      const sx = mw / WORLD_W, sy = mh / WORLD_H;
+
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillRect(mx, my, mw, mh);
+      ctx.strokeStyle = "#555";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(mx, my, mw, mh);
+
+      ctx.fillStyle = "#2f7d4a";
+      for (const t of trees) ctx.fillRect(mx + t.x * sx - 1, my + t.y * sy - 1, 2, 2);
+
+      // What the screen currently shows.
+      ctx.strokeStyle = "#1e6fd9";
+      ctx.strokeRect(mx + camera.x * sx, my + camera.y * sy,
+                     Math.min(mw, canvas.width * sx), Math.min(mh, canvas.height * sy));
+
+      ctx.beginPath();
+      ctx.arc(mx + player.x * sx, my + player.y * sy, 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#e0533d";
+      ctx.fill();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Trees have no collision; draw the ones above the player first so the
+      // player passes in front of them, and the rest after.
+      for (const t of trees) if (t.y < player.y) drawTree(t);
+
+      const px = player.x - camera.x, py = player.y - camera.y;
+      ctx.beginPath();
+      ctx.arc(px, py, player.r, 0, Math.PI * 2);
+      ctx.fillStyle = "#e0533d";
+      ctx.fill();
+      if (boostLeft > 0) {
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#f5a623";
+        ctx.stroke();
+      }
+
+      // Heading line so you can see which way it's pointing.
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + Math.cos(player.angle) * player.r * 1.8,
+                 py + Math.sin(player.angle) * player.r * 1.8);
+      ctx.strokeStyle = "#222";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      for (const t of trees) if (t.y >= player.y) drawTree(t);
+
+      drawMinimap();
+
+      ctx.fillStyle = "#333";
+      ctx.font = "14px system-ui, sans-serif";
+      ctx.fillText(`speed ${player.speed.toFixed(0)}`, 10, canvas.height - 12);
+
+      // Fuel gauge: one segment per boost.
+      const segW = 22, segH = 14, gap = 4, gx = 10, gy = 52;
+      ctx.fillText(`fuel ${fuel}/${FUEL_SEGMENTS}`, gx, gy - 6);
+      for (let i = 0; i < FUEL_SEGMENTS; i++) {
+        const x = gx + i * (segW + gap);
+        ctx.fillStyle = i < fuel ? "#3a9d5d" : "#cfd8df";
+        ctx.fillRect(x, gy, segW, segH);
+      }
+    }
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
