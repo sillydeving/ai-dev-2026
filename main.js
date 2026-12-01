@@ -99,7 +99,7 @@ const HIT_INVULN = 1.5;      // seconds of blinking after a crash
 const OBSTACLES_ON_TRAILS = 120, OBSTACLES_ON_LAND = 140;
 const RANDOM_CANS = 45, RANDOM_FOOD = 14, RAMPS = 45, ICE_PATCHES = 50;
 const RAMP_KICK = 220, AIR_TIME = 0.7;
-const YETI_DELAY = 45;       // seconds before the yeti wakes
+const YETI_DELAY = 15;     // seconds before the yeti wakes
 const YETI_SPEED = 300, YETI_SPEEDUP = 1.5, YETI_MAX = 380;
 const YETI_SPAWN = 2800, YETI_LEASH = 5500, YETI_REACH = 40;
 
