@@ -1375,6 +1375,58 @@ function drawArrows() {
   }
 }
 
+// A small compass rose for the minimap's empty upper-left corner. North is up (and uphill).
+function drawCompass(cx, cy, r) {
+  ctx.save();
+  // Face: white disc with an ink rim and tick marks every 45 degrees.
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.lineWidth = 1; ctx.strokeStyle = "#9aa3b5";
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4, r0 = k % 2 ? r - 3 : r - 5;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    ctx.lineTo(cx + Math.cos(a) * (r - 1.5), cy + Math.sin(a) * (r - 1.5));
+    ctx.stroke();
+  }
+  // Four-point star: north half red, the rest ink, each point split light/dark.
+  const pt = (a, len, w, light, dark) => {
+    const tx = cx + Math.cos(a) * len, ty = cy + Math.sin(a) * len;
+    const lx = cx + Math.cos(a - Math.PI / 2) * w, ly = cy + Math.sin(a - Math.PI / 2) * w;
+    const rx = cx + Math.cos(a + Math.PI / 2) * w, ry = cy + Math.sin(a + Math.PI / 2) * w;
+    ctx.fillStyle = light; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, ty); ctx.lineTo(lx, ly); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, ty); ctx.lineTo(rx, ry); ctx.closePath(); ctx.fill();
+  };
+  const len = r - 8;
+  pt(0, len * 0.8, 3, "#c9cfdb", "#6b7385");                  // east
+  pt(Math.PI, len * 0.8, 3, "#c9cfdb", "#6b7385");            // west
+  pt(Math.PI / 2, len, 3.5, "#c9cfdb", "#3a3f55");            // south
+  pt(-Math.PI / 2, len, 3.5, "#ff7a6b", "#d63c2e");           // north
+  // Heading needle: a gold arrow that turns with the snowmobile.
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(player.angle);
+  ctx.beginPath();
+  ctx.moveTo(r - 2, 0); ctx.lineTo(r - 9, -4.5); ctx.lineTo(r - 9, -1.5);
+  ctx.lineTo(-5, -1.5); ctx.lineTo(-5, 1.5); ctx.lineTo(r - 9, 1.5); ctx.lineTo(r - 9, 4.5);
+  ctx.closePath();
+  ctx.fillStyle = "#ffc300"; ctx.fill();
+  ctx.lineWidth = 1.2; ctx.lineJoin = "round"; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+  ctx.lineWidth = 1; ctx.strokeStyle = INK; ctx.stroke();
+  // Letters just outside the rim, outlined so they read on the map.
+  ctx.font = "900 10px system-ui, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  for (const [t, a] of [["N", -Math.PI / 2], ["E", 0], ["S", Math.PI / 2], ["W", Math.PI]]) {
+    const x = cx + Math.cos(a) * (r + 7), y = cy + Math.sin(a) * (r + 7);
+    ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.strokeText(t, x, y);
+    ctx.fillStyle = t === "N" ? "#d63c2e" : INK; ctx.fillText(t, x, y);
+  }
+  ctx.restore();
+}
+
 function drawMinimap() {
   const mw = 200, mh = mw * WORLD_H / WORLD_W, pad = 10;
   const mx = canvas.width - mw - pad, my = pad;
@@ -1405,6 +1457,7 @@ function drawMinimap() {
   ctx.strokeStyle = "#555";
   ctx.lineWidth = 1;
   ctx.strokeRect(mx, my, mw, mh);
+  drawCompass(mx + 34, my + 34, 18);
 
   ctx.beginPath();
   ctx.arc(mx + player.x * s, my + player.y * s, 4, 0, Math.PI * 2);
