@@ -1198,6 +1198,7 @@ function drawSpot(s, done) {
 
 // Static map layers, drawn in world coordinates.
 function drawGround() {
+  const near = (x, y, m) => x > camera.x - m && x < camera.x + canvas.width + m && y > camera.y - m && y < camera.y + canvas.height + m;
   ctx.save();
   ctx.translate(-camera.x, -camera.y);
 
@@ -1266,7 +1267,6 @@ function drawGround() {
 
   // Fixed pickups. Food is a cartoon sprite that bobs over a soft shadow; drive
   // into it to eat it and refill your fuel. Fuel cans are still a plain "F" marker.
-  const near = (x, y, m) => x > camera.x - m && x < camera.x + canvas.width + m && y > camera.y - m && y < camera.y + canvas.height + m;
   for (const it of pickups) {
     if (it.eaten || !near(it.x, it.y, 120)) continue;
     if (it.type === "fuel") { drawFuelCan(it.x, it.y, 70, clock); continue; }
