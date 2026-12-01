@@ -1,4 +1,4 @@
-.PHONY: open serve proto mapproto map
+.PHONY: open serve proto mapproto map sprites
 
 # Open the game directly in the default browser
 open:
@@ -24,3 +24,7 @@ BOROUGHS_URL = https://raw.githubusercontent.com/dwillis/nyc-maps/master/borough
 map:
 	curl -sL -o /tmp/nyc-boroughs.geojson $(BOROUGHS_URL)
 	python3 -I tools/build_map.py /tmp/nyc-boroughs.geojson assets/map/nyc.json
+
+# Regenerate the snowmobile (12 headings) and yeti sprites in assets/sprites/
+sprites:
+	python3 -I tools/build_sprites.py

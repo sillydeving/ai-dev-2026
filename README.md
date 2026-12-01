@@ -1,6 +1,6 @@
 # aidev-game
 
-**Current version: Snowmobile Rescue v0.2.0.** Drive a snowmobile, rescue stranded people for fuel, and don't run out. Hold Down to drift.
+**Current version: Snowmobile Rescue v0.2.0.** Snowmobile across a snowed-in NYC: visit all five boroughs and get back to Pier 60. Rescue stranded people for fuel, dodge taxis, potholes, carts and pigeons, and outrun the yeti. Hold Down to drift.
 
 Browser game project. Static files only: no login, API key, or package install.
 
@@ -11,7 +11,10 @@ Optional local server: `python3 -m http.server 8000`, then visit http://localhos
 ## Files
 - `index.html`: the game page (canvas plus a controls line)
 - `style.css`: styles
-- `main.js`: game code: Snowmobile Rescue v0.2.0, the rescue loop from `prototype/`
+- `main.js`: game code. It combines the NYC map from `mapprototype/` with the rescue loop from `prototype/`, and adds the yeti, hearts, obstacles, ramps, ice patches, fuel cans and random food. Tuning knobs are near the top. Add `?debug` to the URL so N jumps between landmarks.
+- `sprites.js`: canvas drawings for stranded people, obstacles, fuel cans, ramps and ice patches. The snowmobile and yeti come from `assets/sprites/`, and the canvas versions here stand in only if those images fail to load.
+- `hud.js`: hearts, the time/rescued/yeti line, and the win/lose screen
+- `assets/map/nyc.js`: the map as a script (`window.NYC_MAP`), so the game runs from file://. `make map` writes it.
 
 ## Make targets
 - `make open`: open `index.html` in your default browser
@@ -19,6 +22,7 @@ Optional local server: `python3 -m http.server 8000`, then visit http://localhos
 - `make proto`: serve and open the gameplay prototype (`prototype/`): the snowmobile rescue loop
 - `make mapproto`: serve and open the map prototype (`mapprototype/`), which drives on the real NYC map
 - `make map`: rebuild `assets/map/nyc.json` from NYC borough boundaries (`tools/build_map.py`)
+- `make sprites`: regenerate `assets/sprites/` (`tools/build_sprites.py`). `snowmobile-000.svg` … `snowmobile-330.svg` are 64 px views every 30° (0 = east, clockwise, like the game's heading), with the ground center at (32, 38). `yeti-run-1/2.svg` alternate for the chase and `yeti-grab.svg` is the catch; the yeti is 200 px, faces right and should be mirrored to face left.
 
 ## Map format (`assets/map/nyc.json`)
 The fixed base map is one JSON file. It was traced from NYC Dept. of City Planning borough boundaries, simplified to about 70 points per borough, with tiny islands dropped.
